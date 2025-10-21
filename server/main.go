@@ -1,7 +1,10 @@
 // package main start UDP server and listen for incoming packets
 package main
 
-import "net"
+import (
+	"fmt"
+	"net"
+)
 
 func main() {
 	// Bind to UDP socket
@@ -14,16 +17,25 @@ func main() {
 	buf := make([]byte, 1500)
 
 	for {
-		n, addr, err := conn.ReadFromUDP(buf)
+		_, _, err := conn.ReadFromUDP(buf)
 		if err != nil {
 			return
 		}
 
-		response := []byte("")
-		_, err = conn.WriteToUDP(response, addr)
-		if err != nil {
-			return
-		}
+		fmt.Printf("Received packet: %s", buf)
+
+		// listen for Syn Packet - ignore the rest
+		// if syn create connection (store in conn state)
+		// send back syn ack
+		// listen for ack and establish connection in state
+		// start listening for more data
+		// send back ack after each packet
+
+		// response := []byte("")
+		// _, err = conn.WriteToUDP(response, addr)
+		// if err != nil {
+		// 	return
+		// }
 
 	}
 }
