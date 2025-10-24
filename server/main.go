@@ -8,34 +8,42 @@ import (
 
 func main() {
 	// Bind to UDP socket
-	conn, err := net.ListenUDP("udp:", &net.UDPAddr{Port: 9999})
+	addr := &net.UDPAddr{Port: 9999}
+	conn, err := net.ListenUDP("udp", addr)
 	if err != nil {
+		fmt.Println("Failed to bind UDP:", err)
 		return
 	}
 	defer conn.Close()
 
+	fmt.Println("UDP server listening on port 9999...")
+
 	buf := make([]byte, 1500)
 
 	for {
-		_, _, err := conn.ReadFromUDP(buf)
+		n, clientAddr, err := conn.ReadFromUDP(buf)
 		if err != nil {
-			return
+			fmt.Println("Error reading from UDP:", err)
+			continue
 		}
 
-		fmt.Printf("Received packet: %s", buf)
+		// Only use the received bytes
+		packetData := buf[:n]
 
-		// listen for Syn Packet - ignore the rest
-		// if syn create connection (store in conn state)
-		// send back syn ack
-		// listen for ack and establish connection in state
-		// start listening for more data
-		// send back ack after each packet
+		// Deserialize the packet
+		tcpPkt := BytesToStruct(packetData)
 
-		// response := []byte("")
-		// _, err = conn.WriteToUDP(response, addr)
-		// if err != nil {
-		// 	return
-		// }
+		// Print packet details
+		fmt.Printf("Received packet from %s:\n", clientAddr)
+		fmt.Printf("SrcPort: %d, DstPort: %d, SeqNum: %d, AckNum: %d\n",
+			tcpPkt.SrcPort, tcpPkt.DstPort, tcpPkt.SeqNum, tcpPkt.AckNum)
+		fmt.Printf("Flags: %08b, Window: %d\n", tcpPkt.Flags, tcpPkt.Window)
+		fmt.Printf("Payload: %s\n", string(tcpPkt.Payload))
 
+		response := []byte("ACK received")
+		_, err = conn.WriteToUDP(response, clientAddr)
+		if err != nil {
+			fmt.Println("Error sending response:", err)
+		}
 	}
 }
